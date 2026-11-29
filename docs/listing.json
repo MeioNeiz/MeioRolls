@@ -1,0 +1,19 @@
+{
+  "title": "Meio Rolls",
+  "summary": "Shows who needed, greeded or passed on each drop, with their rolls, beside the roll window.",
+  "cfCategory": "Bags & Inventory",
+  "cfExtra": ["Chat & Communication"],
+  "wagoCategories": ["Bags & Inventory", "Chat & Communication"],
+  "gallery": [
+    {
+      "file": "before-after.png",
+      "title": "Before and after",
+      "description": "A roll window alone with plain loot lines, then with who chose what beside it and one summary line for the won drop"
+    },
+    {
+      "file": "history.png",
+      "title": "History and luck",
+      "description": "Every drop of a group run with who rolled what, your roll luck and the Share luck button"
+    }
+  ]
+}

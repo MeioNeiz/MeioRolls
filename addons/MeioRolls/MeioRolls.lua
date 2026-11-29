@@ -1,0 +1,363 @@
+-- MeioRolls: who needed, greeded or passed on each group loot drop, and what they rolled,
+-- from the loot chat lines. Shown beside the roll window (before you choose), in a short
+-- chat summary when someone wins, and in a history (/rolls) with your roll luck (Stats.lua).
+-- Roll windows can be moved.
+--
+-- Roll events and loot chat are plain: no combat lockdown or secret values involved.
+local ADDON, ns = ...
+
+local KEEP = 500 -- drops kept in the history (grouped into runs: Runs.lua)
+
+local DEFAULTS = { beside = true, chat = true, move = true }
+
+local db
+
+local function Say(msg) print("|cffb090ffMeioRolls:|r " .. msg) end
+ns.Say = Say
+
+function ns.Me() return UnitName("player") end
+
+local myRealm
+local function MyRealm()
+    if not myRealm then
+        local r = GetNormalizedRealmName and GetNormalizedRealmName()
+        if not r or r == "" then r = select(2, UnitFullName("player")) end
+        if not r or r == "" then r = GetRealmName and GetRealmName() or "" end
+        r = r:gsub("[%s%-]", "")
+        if r == "" then return "" end
+        myRealm = r
+    end
+    return myRealm
+end
+
+-- the saves are account-wide: each drop and your luck belong to the character who saw them
+function ns.MeKey() return ns.Me() .. "-" .. MyRealm() end
+function ns.Mine(d) return d.char == ns.MeKey() end
+
+-- one key per player: Forever's loot lines say "Brom Stonemane" (name, space, realm) where
+-- self lines and UnitName say "Brom"; our realm's players become "Name", others "Name-Realm"
+function ns.Norm(name)
+    if type(name) ~= "string" then return name end
+    local n, realm = name:match("^(%S+) (.+)$")
+    if not n then n, realm = name:match("^([^%-]+)%-(.+)$") end
+    if not n then return name end
+    realm = realm:gsub("[%s%-]", "")
+    local mine = MyRealm()
+    if realm == mine or (mine == "" and n == ns.Me()) then return n end
+    return n .. "-" .. realm
+end
+
+local function ItemID(link) return link and tonumber(link:match("item:(%d+)")) end
+
+local function Zone()
+    local name, kind = GetInstanceInfo()
+    if kind and kind ~= "none" and name and name ~= "" then return name end
+    local z = GetRealZoneText and GetRealZoneText()
+    return z ~= "" and z or nil
+end
+
+local function NewDrop(item)
+    local d = { item = item, itemID = ItemID(item), players = {}, at = time(), zone = Zone(),
+        char = ns.MeKey() }
+    table.insert(db.drops, d)
+    while #db.drops > KEEP do table.remove(db.drops, 1) end
+    return d
+end
+
+local function Newest(test)
+    for i = #db.drops, 1, -1 do
+        if test(db.drops[i]) then return db.drops[i] end
+    end
+end
+
+local function Oldest(test)
+    for _, d in ipairs(db.drops) do
+        if test(d) then return d end
+    end
+end
+
+-- the drop a chat line is about: its history id, else the oldest open drop of that item
+-- (a roll window opened before the first chat line carries no id yet; chat comes in the
+-- order the rolls started)
+local function DropFor(p)
+    local itemID = ItemID(p.item)
+    if p.id then
+        local d = Newest(function(d) return d.id == p.id end)
+        if d then return d end
+    end
+    local d = Oldest(function(d)
+        return not d.done and d.itemID == itemID and (not p.id or not d.id)
+    end)
+    d = d or NewDrop(p.item)
+    d.id = d.id or p.id
+    return d
+end
+
+function ns.DropForRoll(rollID)
+    return rollID and Newest(function(d) return d.rollID == rollID and not d.done end)
+end
+
+local function Player(d, name)
+    local pl = d.players[name]
+    if not pl then
+        pl = {}
+        d.players[name] = pl
+    end
+    return pl
+end
+
+------------------------------------------------------------------------------- words
+
+local VERB = { need = "needed", greed = "greeded", de = "chose Disenchant",
+    transmog = "rolled Transmog", pass = "passed" }
+local LABEL = { need = "Need", greed = "Greed", de = "Disenchant", transmog = "Transmog",
+    pass = "Passed" }
+local ORDER = { need = 1, transmog = 2, greed = 3, de = 4, pass = 5 }
+ns.ORDER = ORDER
+
+-- other realms' players by name alone: the history and chat lines stay short
+function ns.Display(name)
+    if name == ns.Me() then return "You" end
+    return type(name) == "string" and name:match("^[^%-]+") or name
+end
+
+-- MeioNotes' thumb before a name, and its "needed 5/6" for a heavy needer, when loaded
+function ns.NotesMark(name)
+    if name == ns.Me() or not (MeioNotes and MeioNotes.Mark) then return "" end
+    local ok, icon, need = pcall(MeioNotes.Mark, name, 12)
+    if not ok then return "" end
+    return icon or "", need
+end
+
+-- players by choice (need first), highest roll first: { name, choice, roll }
+function ns.Sorted(d)
+    local list = {}
+    for name, pl in pairs(d.players) do
+        list[#list + 1] = { name = name, choice = pl.choice, roll = pl.roll }
+    end
+    table.sort(list, function(a, b)
+        local oa, ob = ORDER[a.choice] or 9, ORDER[b.choice] or 9
+        if oa ~= ob then return oa < ob end
+        if (a.roll or -1) ~= (b.roll or -1) then return (a.roll or -1) > (b.roll or -1) end
+        return a.name < b.name
+    end)
+    return list
+end
+
+-- "Tankguy needed (rolled 87) and won" / "Everyone passed" / "Waiting for 2 choices"
+function ns.Headline(d)
+    if d.allPassed then return "Everyone passed" end
+    if d.winner then
+        local pl = d.players[d.winner] or {}
+        local how = VERB[pl.choice]
+        local s = ns.Display(d.winner) .. " "
+        if how and pl.roll then return s .. how .. " (rolled " .. pl.roll .. ") and won" end
+        if how then return s .. how .. " and won" end
+        return s .. "won"
+    end
+    return "Rolling..."
+end
+
+-- "Need: Tankguy 87, Brom 42 | Greed: Ann 12 | Passed: Cael"
+function ns.ChoicesLine(d)
+    local groups, order = {}, {}
+    for _, p in ipairs(ns.Sorted(d)) do
+        local key = p.choice or "?"
+        if not groups[key] then
+            groups[key] = {}
+            order[#order + 1] = key
+        end
+        local s = ns.Display(p.name)
+        if p.roll and key ~= "pass" then s = s .. " " .. p.roll end
+        table.insert(groups[key], s)
+    end
+    local parts = {}
+    for _, key in ipairs(order) do
+        parts[#parts + 1] = (LABEL[key] or "?") .. ": " .. table.concat(groups[key], ", ")
+    end
+    return table.concat(parts, " | ")
+end
+
+------------------------------------------------------------------------------- events
+
+local function Refresh()
+    if ns.RefreshBeside then ns.RefreshBeside() end
+    if ns.RefreshHistory then ns.RefreshHistory() end
+end
+ns.Refresh = Refresh
+
+function ns.OnLoot(msg)
+    local p = ns.ParseLoot(msg)
+    if not p or not p.item then return end
+    local d = DropFor(p)
+    if p.kind == "choice" or p.kind == "roll" then
+        local pl = Player(d, p.name)
+        pl.choice = p.choice or pl.choice
+        pl.roll = p.roll or pl.roll
+    elseif p.kind == "won" then
+        local pl = Player(d, p.name)
+        pl.choice = p.choice or pl.choice
+        pl.roll = p.roll or pl.roll
+        d.winner, d.done = p.name, true
+        ns.Tally(d)
+        if db.chat then Say(d.item .. " " .. ns.Headline(d) .. ". " .. ns.ChoicesLine(d)) end
+    elseif p.kind == "allpassed" then
+        d.allPassed, d.done = true, true
+    end
+    Refresh()
+end
+
+function ns.OnStartRoll(rollID)
+    local link = GetLootRollItemLink and GetLootRollItemLink(rollID)
+    if not link then return end
+    local d = Newest(function(d) return not d.done and not d.rollID and d.itemID == ItemID(link) end)
+    d = d or NewDrop(link)
+    d.rollID = rollID
+    Refresh()
+end
+
+local function Init()
+    MeioRollsDB = MeioRollsDB or {}
+    db = MeioRollsDB
+    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = v end end
+    db.drops = db.drops or {}
+    -- a reload ends every roll in flight: their windows and chat are gone
+    for _, d in ipairs(db.drops) do d.rollID = nil d.done = true end
+    ns.db = db
+end
+
+-- saves from before ns.Norm: "Brom" (your choice) and "Brom Stonemane" (your roll) split
+-- one player in two, and your luck never saw your rolls or wins; join them
+local function MergeNames()
+    if db.namesJoined then return end
+    db.namesJoined = true
+    for _, d in ipairs(db.drops) do
+        local joined = {}
+        for name, pl in pairs(d.players) do
+            local key = ns.Norm(name)
+            local into = joined[key]
+            if into then
+                into.choice = into.choice or pl.choice
+                into.roll = into.roll or pl.roll
+            else
+                joined[key] = pl
+            end
+        end
+        d.players = joined
+        d.winner = d.winner and ns.Norm(d.winner)
+    end
+end
+
+-- saves from before drops knew their character: a drop with your own row (self lines name
+-- you) is yours; then your luck is counted once from your drops alone (the old shared
+-- stats mixed characters)
+local function ClaimDrops()
+    local me, key = ns.Me(), ns.MeKey()
+    for _, d in ipairs(db.drops) do
+        if not d.char and d.players[me] then d.char = key end
+    end
+    db.stats = nil
+    db.recounted = db.recounted or {}
+    if db.recounted[key] then return end
+    db.recounted[key] = true
+    ns.ClearStats()
+    local s, first = ns.MyStats(), nil
+    for _, d in ipairs(db.drops) do
+        if d.char == key then
+            d.counted = nil
+            ns.Tally(d)
+            first = first or d.at
+        end
+    end
+    if first then s.since = first end
+end
+
+------------------------------------------------------------------------------- commands
+
+local function OnOff(v) return v and "|cff80ff80on|r" or "|cffff8080off|r" end
+local function Cmd(text) return "|cffffd100" .. text .. "|r" end
+
+local TOGGLES = {
+    beside = "Show choices beside the roll window",
+    chat = "Chat summary when someone wins",
+    move = "Shift-drag a roll window to move them all",
+}
+
+local function Help()
+    Say("who needed, greeded or passed on each drop")
+    local function Line(cmd, text) print("  " .. Cmd(cmd) .. " - " .. text) end
+    Line("/rolls", "the last drops and who rolled what")
+    Line("/rolls stats", "your roll luck: wins against chance, average rolls")
+    Line("/rolls share", "post this group's roll luck to the group's chat")
+    for _, key in ipairs({ "beside", "chat", "move" }) do
+        Line("/rolls " .. key .. " on||off",
+            TOGGLES[key] .. " (now " .. OnOff(db[key]) .. ")")
+    end
+    Line("/rolls reset", "roll windows back to where the game puts them")
+    Line("/rolls clear", "empty the history")
+    Line("/rolls clearstats", "start your roll luck from zero")
+    print("  Settings: Esc > Options > AddOns > MeioRolls ("
+        .. Cmd("/rolls settings") .. ")")
+end
+
+SLASH_MEIOROLLS1 = "/rolls"
+SLASH_MEIOROLLS2 = "/meiorolls"
+SlashCmdList.MEIOROLLS = function(msg)
+    local cmd, arg = strtrim(msg or ""):lower():match("^(%S*)%s*(.-)$")
+    if cmd == "" then
+        ns.ToggleHistory()
+    elseif TOGGLES[cmd] and (arg == "on" or arg == "off") then
+        db[cmd] = arg == "on"
+        Say(TOGGLES[cmd] .. ": " .. OnOff(db[cmd]))
+        Refresh()
+    elseif cmd == "reset" then
+        ns.ResetPosition()
+        Say("roll windows are back where the game puts them")
+    elseif cmd == "clear" then
+        wipe(db.drops)
+        Refresh()
+        Say("history emptied")
+    elseif cmd == "stats" then
+        ns.PrintStats()
+    elseif cmd == "share" then
+        ns.Share()
+    elseif cmd == "clearstats" then
+        ns.ClearStats()
+        Refresh()
+        Say("roll luck starts from zero")
+    elseif cmd == "settings" or cmd == "options" then
+        if not ns.OpenSettings() then Help() end
+    elseif cmd == "help" or cmd == "?" then
+        Help()
+    elseif TOGGLES[cmd] then
+        Say(('"%s" needs on or off'):format(cmd))
+        Help()
+    else
+        Say(('unknown command "%s"'):format(cmd))
+        Help()
+    end
+end
+
+function MeioRolls_OnAddonCompartmentClick() ns.ToggleHistory() end
+
+local f = CreateFrame("Frame")
+f:RegisterEvent("ADDON_LOADED")
+f:RegisterEvent("PLAYER_LOGIN")
+f:RegisterEvent("START_LOOT_ROLL")
+f:RegisterEvent("CHAT_MSG_LOOT")
+f:SetScript("OnEvent", function(_, event, arg1)
+    if event == "ADDON_LOADED" then
+        if arg1 == ADDON then Init() end
+    elseif event == "PLAYER_LOGIN" then
+        if db then
+            MergeNames()
+            ClaimDrops()
+        end
+    elseif not db then
+        return
+    elseif event == "START_LOOT_ROLL" then
+        ns.OnStartRoll(arg1)
+    elseif event == "CHAT_MSG_LOOT" then
+        ns.OnLoot(arg1)
+    end
+end)

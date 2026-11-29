@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: MeioRolls
+## Notes: Who needed, greeded or passed on each drop, with their numbers, beside the roll window and in a history, and your roll luck. Roll windows can be moved. /rolls
+## Version: 1.0.0
+## Author: MeioNeiz
+## X-Website: https://github.com/MeioNeiz/MeioRolls
+## X-License: MIT
+## Category: Meio
+## IconTexture: Interface\Buttons\UI-GroupLoot-Dice-Up
+## AddonCompartmentFunc: MeioRolls_OnAddonCompartmentClick
+## SavedVariables: MeioRollsDB
+
+Parse.lua
+MeioRolls.lua
+Stats.lua
+Runs.lua
+Beside.lua
+History.lua
+Settings.lua

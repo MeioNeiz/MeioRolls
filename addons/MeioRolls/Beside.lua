@@ -1,0 +1,172 @@
+-- Beside each Blizzard roll window: who has chosen what so far, so you see "Tankguy needed"
+-- before you click. And the mover: shift-drag a roll window to move them all; the windows
+-- are then anchored to our own frame instead of GroupLootContainer (which the alert
+-- system places), re-applied after every GroupLootContainer_Update.
+local _, ns = ...
+
+local ROW, WIDTH = 16, 150
+local ICON = {
+    need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
+    greed = "Interface\\Buttons\\UI-GroupLoot-Coin-Up",
+    de = "Interface\\Buttons\\UI-GroupLoot-DE-Up",
+    transmog = "Interface\\Buttons\\UI-GroupLoot-Coin-Up",
+    pass = "Interface\\Buttons\\UI-GroupLoot-Pass-Up",
+}
+ns.ICON = ICON
+
+local panels = {}
+
+local function Panel(frame)
+    local p = panels[frame]
+    if p then return p end
+    p = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+    p:SetPoint("TOPLEFT", frame, "TOPRIGHT", 2, -4)
+    p:SetWidth(WIDTH)
+    p:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+    p:SetBackdropColor(0, 0, 0, 0.8)
+    p:SetBackdropBorderColor(0.6, 0.6, 0.6)
+    p.rows = {}
+    panels[frame] = p
+    return p
+end
+
+local function Row(p, i)
+    local r = p.rows[i]
+    if r then return r end
+    r = CreateFrame("Frame", nil, p)
+    r:SetSize(WIDTH - 12, ROW)
+    r:SetPoint("TOPLEFT", 6, -6 - (i - 1) * ROW)
+    r.icon = r:CreateTexture(nil, "ARTWORK")
+    r.icon:SetSize(ROW - 2, ROW - 2)
+    r.icon:SetPoint("LEFT")
+    r.roll = r:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    r.roll:SetPoint("RIGHT")
+    r.name = r:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    r.name:SetPoint("LEFT", r.icon, "RIGHT", 4, 0)
+    r.name:SetPoint("RIGHT", r.roll, "LEFT", -4, 0)
+    r.name:SetJustifyH("LEFT")
+    r.name:SetWordWrap(false)
+    p.rows[i] = r
+    return r
+end
+
+local function Fill(frame)
+    local p = Panel(frame)
+    local d = ns.db.beside and ns.DropForRoll(frame.rollID)
+    local list = d and ns.Sorted(d) or {}
+    if #list == 0 then p:Hide() return end
+    for i, pl in ipairs(list) do
+        local r = Row(p, i)
+        r.icon:SetTexture(ICON[pl.choice] or ICON.pass)
+        r.icon:SetDesaturated(pl.choice == "pass")
+        r.name:SetText(ns.NotesMark(pl.name) .. ns.Display(pl.name))
+        r.roll:SetText(pl.roll or "")
+        local c = pl.choice == "pass" and GRAY_FONT_COLOR or HIGHLIGHT_FONT_COLOR
+        r.name:SetTextColor(c:GetRGB())
+        r:Show()
+    end
+    for i = #list + 1, #p.rows do p.rows[i]:Hide() end
+    p:SetHeight(12 + #list * ROW)
+    p:Show()
+end
+
+local function Frames()
+    local out = {}
+    for i = 1, NUM_GROUP_LOOT_FRAMES or 4 do
+        local frame = _G["GroupLootFrame" .. i]
+        if frame then out[#out + 1] = frame end
+    end
+    return out
+end
+
+function ns.RefreshBeside()
+    for _, frame in ipairs(Frames()) do
+        if frame:IsShown() then Fill(frame) elseif panels[frame] then panels[frame]:Hide() end
+    end
+end
+
+------------------------------------------------------------------------------- mover
+
+local anchor = CreateFrame("Frame", "MeioRollsAnchor", UIParent)
+anchor:SetSize(256, 1)
+anchor:SetMovable(true)
+anchor:SetClampedToScreen(true)
+
+local function Reanchor()
+    local c = GroupLootContainer --[[@as table]]
+    if not ns.db or not ns.db.pos or not c or not c.rollFrames then return end
+    local size = c.reservedSize or 100
+    for i = 1, c.maxIndex or #c.rollFrames do
+        local frame = c.rollFrames[i]
+        if frame then
+            frame:ClearAllPoints()
+            frame:SetPoint("CENTER", anchor, "BOTTOM", 0, size * (i - 0.5))
+        end
+    end
+end
+
+local function PlaceAnchor()
+    local pos = ns.db.pos
+    anchor:ClearAllPoints()
+    anchor:SetPoint("BOTTOM", UIParent, "BOTTOMLEFT", pos.x, pos.y)
+end
+
+local function SavePos()
+    local x, y = anchor:GetCenter(), anchor:GetBottom()
+    if x and y then ns.db.pos = { x = x, y = y } end
+end
+
+function ns.ResetPosition()
+    ns.db.pos = nil
+    if GroupLootContainer and GroupLootContainer_Update then
+        GroupLootContainer_Update(GroupLootContainer)
+    end
+end
+
+local function OnMouseDown(frame, button)
+    if button ~= "LeftButton" or not IsShiftKeyDown() or not ns.db.move then return end
+    if not ns.db.pos then
+        local c = GroupLootContainer
+        local x, y = c:GetCenter(), c:GetBottom()
+        if not x or not y then return end
+        ns.db.pos = { x = x, y = y }
+    end
+    PlaceAnchor()
+    Reanchor()
+    anchor:StartMoving()
+    anchor.moving = true
+end
+
+local function OnMouseUp()
+    if not anchor.moving then return end
+    anchor:StopMovingOrSizing()
+    anchor.moving = nil
+    SavePos()
+    PlaceAnchor()
+end
+
+local hooked
+local function Hook()
+    if hooked or not GroupLootContainer_Update then return end
+    hooked = true
+    hooksecurefunc("GroupLootContainer_Update", function()
+        Reanchor()
+        ns.RefreshBeside()
+    end)
+    for _, frame in ipairs(Frames()) do
+        frame:EnableMouse(true)
+        frame:HookScript("OnMouseDown", OnMouseDown)
+        frame:HookScript("OnMouseUp", OnMouseUp)
+        frame:HookScript("OnShow", function(self) Fill(self) end)
+    end
+    if ns.db.pos then PlaceAnchor() end
+end
+
+local f = CreateFrame("Frame")
+f:RegisterEvent("PLAYER_LOGIN")
+f:SetScript("OnEvent", function()
+    local ok, err = pcall(Hook)
+    if not ok then geterrorhandler()(err) end
+end)
