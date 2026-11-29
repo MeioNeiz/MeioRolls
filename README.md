@@ -2,7 +2,7 @@
 
 Someone needed on your drop and the roll window has already closed? Meio Rolls shows who needed, greeded or passed, with their numbers, right beside the roll window and in a history of every group you rolled with.
 
-For WoW Forever.
+For WoW Forever. Does one job: who rolled what on your group's drops.
 
 ![Before: a Cruel Barb roll window and plain loot lines in chat; with Meio Rolls, who has
 already chosen Need, Greed or Pass sits beside the window, and the Smelting Pants drop gets
@@ -29,7 +29,7 @@ underneath and the Share luck button](docs/history.png)
 
 Each character keeps its own history and luck.
 
-Settings: Esc > Options > AddOns > MeioRolls, or `/rolls settings`.
+Settings: Esc > Options > AddOns > MeioRolls, or `/rolls settings`. New extras start off.
 
 - `/rolls`: the history window
 - `/rolls stats`: your roll luck in chat
