@@ -5,6 +5,8 @@
 ## Author: MeioNeiz
 ## X-Website: https://github.com/MeioNeiz/MeioRolls
 ## X-License: MIT
+## X-Curse-Project-ID: 1841209
+## X-Wago-ID: qKQgeaNx
 ## Category: Meio
 ## IconTexture: Interface\Buttons\UI-GroupLoot-Dice-Up
 ## AddonCompartmentFunc: MeioRolls_OnAddonCompartmentClick
