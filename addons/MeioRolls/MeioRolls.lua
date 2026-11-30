@@ -1,6 +1,7 @@
 -- MeioRolls: who needed, greeded or passed on each group loot drop, and what they rolled,
 -- from the loot chat lines. Shown beside the roll window (before you choose), in a short
--- chat summary when someone wins, and in a history (/rolls) with your roll luck (Stats.lua).
+-- chat summary when someone wins, on a live board once your window has closed (Live.lua),
+-- and in a history (/rolls) with your roll luck (Stats.lua).
 -- Roll windows can be moved.
 --
 -- Roll events and loot chat are plain: no combat lockdown or secret values involved.
@@ -8,7 +9,7 @@ local ADDON, ns = ...
 
 local KEEP = 500 -- drops kept in the history (grouped into runs: Runs.lua)
 
-local DEFAULTS = { beside = true, chat = true, move = true }
+local DEFAULTS = { beside = true, live = false, chat = true, move = true }
 
 local db
 
@@ -183,6 +184,7 @@ end
 local function Refresh()
     if ns.RefreshBeside then ns.RefreshBeside() end
     if ns.RefreshHistory then ns.RefreshHistory() end
+    if ns.RefreshLive then ns.RefreshLive() end
 end
 ns.Refresh = Refresh
 
@@ -199,10 +201,12 @@ function ns.OnLoot(msg)
         pl.choice = p.choice or pl.choice
         pl.roll = p.roll or pl.roll
         d.winner, d.done = p.name, true
+        ns.Ended(d)
         ns.Tally(d)
         if db.chat then Say(d.item .. " " .. ns.Headline(d) .. ". " .. ns.ChoicesLine(d)) end
     elseif p.kind == "allpassed" then
         d.allPassed, d.done = true, true
+        ns.Ended(d)
     end
     Refresh()
 end
@@ -279,6 +283,7 @@ local function Cmd(text) return "|cffffd100" .. text .. "|r" end
 
 local TOGGLES = {
     beside = "Show choices beside the roll window",
+    live = "Live board of rolls after your window closes",
     chat = "Chat summary when someone wins",
     move = "Shift-drag a roll window to move them all",
 }
@@ -289,11 +294,11 @@ local function Help()
     Line("/rolls", "the last drops and who rolled what")
     Line("/rolls stats", "your roll luck: wins against chance, average rolls")
     Line("/rolls share", "post this group's roll luck to the group's chat")
-    for _, key in ipairs({ "beside", "chat", "move" }) do
+    for _, key in ipairs({ "beside", "live", "chat", "move" }) do
         Line("/rolls " .. key .. " on||off",
             TOGGLES[key] .. " (now " .. OnOff(db[key]) .. ")")
     end
-    Line("/rolls reset", "roll windows back to where the game puts them")
+    Line("/rolls reset", "roll windows and the live board back where they start")
     Line("/rolls clear", "empty the history")
     Line("/rolls clearstats", "start your roll luck from zero")
     print("  Settings: Esc > Options > AddOns > MeioRolls ("
@@ -312,7 +317,8 @@ SlashCmdList.MEIOROLLS = function(msg)
         Refresh()
     elseif cmd == "reset" then
         ns.ResetPosition()
-        Say("roll windows are back where the game puts them")
+        ns.ResetLive()
+        Say("roll windows and the live board are back where they start")
     elseif cmd == "clear" then
         wipe(db.drops)
         Refresh()
@@ -339,6 +345,22 @@ SlashCmdList.MEIOROLLS = function(msg)
 end
 
 function MeioRolls_OnAddonCompartmentClick() ns.ToggleHistory() end
+
+-- MeioHub's launcher line: this group's drops and your wins
+_G.MeioHubSummaries = _G.MeioHubSummaries or {}
+_G.MeioHubSummaries.MeioRolls = function()
+    if not db then return end
+    local runs = ns.Runs()
+    local run = runs[#runs]
+    if not run then return "no group rolls yet" end
+    local won = 0
+    for _, d in ipairs(run.drops) do
+        if d.winner == ns.Me() then won = won + 1 end
+    end
+    local plural = #run.drops == 1 and "" or "s"
+    return ("%s: %d drop%s, you won %d"):format(run.zone or "last group", #run.drops, plural,
+        won)
+end
 
 local f = CreateFrame("Frame")
 f:RegisterEvent("ADDON_LOADED")

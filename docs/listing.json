@@ -2,8 +2,13 @@
   "title": "Meio Rolls",
   "summary": "Shows who needed, greeded or passed on each drop, with their rolls, beside the roll window.",
   "cfCategory": "Bags & Inventory",
-  "cfExtra": ["Chat & Communication"],
-  "wagoCategories": ["Bags & Inventory", "Chat & Communication"],
+  "cfExtra": [
+    "Chat & Communication"
+  ],
+  "wagoCategories": [
+    "Bags & Inventory",
+    "Chat & Communication"
+  ],
   "gallery": [
     {
       "file": "before-after.png",
@@ -14,6 +19,11 @@
       "file": "history.png",
       "title": "History and luck",
       "description": "Every drop of a group run with who rolled what, your roll luck and the Share luck button"
+    },
+    {
+      "file": "live-board.png",
+      "title": "Live board",
+      "description": "After you choose, the roll stays up: who chose what, a repeat Need tagged, and who the group still waits for"
     }
   ]
 }

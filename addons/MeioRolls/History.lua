@@ -41,6 +41,7 @@ local function Row(i)
             local win = p.name == self.drop.winner
             local mark, need = ns.NotesMark(p.name)
             local name = icon .. mark .. ns.Display(p.name)
+                .. ns.NeedTag(self.drop, p.name, p.choice)
             if need then name = name .. " |cffff8080" .. need .. "|r" end
             GameTooltip:AddDoubleLine(name, right, win and 0.25 or 1, 1, win and 0.25 or 1,
                 1, 1, 1)

@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: MeioRolls
 ## Notes: Who needed, greeded or passed on each drop, with their numbers, beside the roll window and in a history, and your roll luck. Roll windows can be moved. /rolls
-## Version: 1.0.0
+## Version: 1.1.0
 ## Author: MeioNeiz
 ## X-Website: https://github.com/MeioNeiz/MeioRolls
 ## X-License: MIT
@@ -17,5 +17,6 @@ MeioRolls.lua
 Stats.lua
 Runs.lua
 Beside.lua
+Live.lua
 History.lua
 Settings.lua

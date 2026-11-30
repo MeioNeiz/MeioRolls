@@ -15,6 +15,15 @@ Reads the loot lines the game already prints, so it works for any group roll, wi
 without others running it.
 
 - Beside each roll window: who chose Need, Greed or Pass so far, and their number
+- Live board (starts off, `/rolls live on`): your roll window closes as soon as you choose,
+  so a small board keeps each roll up with who chose what, their numbers, who the group
+  still waits for, and who won
+- A repeat Need in the same group is tagged "(2nd need)"; hover a name for how often they
+  needed and won in this group and in all your groups
+
+![The live board: a Cruel Barb roll with Tankguy's 2nd need, Brom's and your Greed, and
+"Waiting for Cael"](docs/live-board.png)
+
 - One line in chat when a drop is won: who won, how, and everyone's choice and roll
 - `/rolls`: every group you rolled with, one run at a time, with each drop and who rolled
   what (hover a drop for the full list)
@@ -34,8 +43,9 @@ Settings: Esc > Options > AddOns > MeioRolls, or `/rolls settings`. New extras s
 - `/rolls`: the history window
 - `/rolls stats`: your roll luck in chat
 - `/rolls share`: post this group's roll luck to the group's chat
-- `/rolls beside on|off`, `/rolls chat on|off`, `/rolls move on|off`: each part on or off
-- `/rolls reset`: roll windows back where the game puts them
+- `/rolls beside on|off`, `/rolls live on|off`, `/rolls chat on|off`, `/rolls move on|off`:
+  each part on or off
+- `/rolls reset`: roll windows and the live board back where they start
 - `/rolls clear`, `/rolls clearstats`: empty the history, start your luck from zero
 
 ## Install

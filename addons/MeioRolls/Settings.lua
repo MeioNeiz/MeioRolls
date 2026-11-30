@@ -21,6 +21,9 @@ local function Register()
     end
     Checkbox("beside", "Show who chose", "Next to each roll window, who has "
         .. "already chosen Need, Greed or Pass, and their number. /rolls beside on||off", true)
+    Checkbox("live", "Live board", "Your roll window closes when you choose: a small "
+        .. "board keeps each roll up with who chose what, their numbers, who the group "
+        .. "still waits for, and who won. Shift-drag to move it. /rolls live on||off", false)
     Checkbox("chat", "Winner in chat", "One line: who won, how, and "
         .. "everyone's choice. /rolls chat on||off", true)
     Checkbox("move", "Shift-drag moves", "Hold Shift and drag any roll "

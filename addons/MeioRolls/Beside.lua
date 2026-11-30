@@ -4,7 +4,7 @@
 -- system places), re-applied after every GroupLootContainer_Update.
 local _, ns = ...
 
-local ROW, WIDTH = 16, 150
+local ROW, WIDTH = 16, 190
 local ICON = {
     need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
     greed = "Interface\\Buttons\\UI-GroupLoot-Coin-Up",
@@ -48,6 +48,11 @@ local function Row(p, i)
     r.name:SetPoint("RIGHT", r.roll, "LEFT", -4, 0)
     r.name:SetJustifyH("LEFT")
     r.name:SetWordWrap(false)
+    r:SetScript("OnEnter", function(self)
+        local row = self --[[@as table]]
+        ns.PlayerTooltip(row, row.drop, row.player)
+    end)
+    r:SetScript("OnLeave", GameTooltip_Hide)
     p.rows[i] = r
     return r
 end
@@ -61,7 +66,9 @@ local function Fill(frame)
         local r = Row(p, i)
         r.icon:SetTexture(ICON[pl.choice] or ICON.pass)
         r.icon:SetDesaturated(pl.choice == "pass")
-        r.name:SetText(ns.NotesMark(pl.name) .. ns.Display(pl.name))
+        r.name:SetText(ns.NotesMark(pl.name) .. ns.Display(pl.name)
+            .. ns.NeedTag(d, pl.name, pl.choice))
+        r.drop, r.player = d, pl.name
         r.roll:SetText(pl.roll or "")
         local c = pl.choice == "pass" and GRAY_FONT_COLOR or HIGHLIGHT_FONT_COLOR
         r.name:SetTextColor(c:GetRGB())
@@ -160,6 +167,8 @@ local function Hook()
         frame:HookScript("OnMouseDown", OnMouseDown)
         frame:HookScript("OnMouseUp", OnMouseUp)
         frame:HookScript("OnShow", function(self) Fill(self) end)
+        -- your window closes when you choose: the live board takes the drop over
+        frame:HookScript("OnHide", function() C_Timer.After(0, ns.RefreshLive) end)
     end
     if ns.db.pos then PlaceAnchor() end
 end
