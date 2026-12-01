@@ -4,7 +4,7 @@
 -- it; /rolls reset puts it back.
 local _, ns = ...
 
-local WIDTH, LINE, MAX_SHOWN = 220, 16, 4
+local WIDTH, LINE, MAX_SHOWN = 250, 16, 4
 local MAX_AGE = 180 -- an open drop this old missed its win line: stop showing it
 local LINGER = 10 -- seconds a finished drop stays up, so you see who won
 local MUTED = "|cff999999"
@@ -80,6 +80,9 @@ function ns.PlayerTooltip(owner, d, name)
         GameTooltip:AddDoubleLine("All your groups", ("needed %d of %d, won %d"):format(need,
             seen, won), NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b, 1, 1, 1)
     end
+    -- the player record: your note and thumb, verdicts, kicks (needs with you are above)
+    local rec = ns.N.db and ns.N.db.tooltip and ns.N.Get(ns.N.Key(name))
+    if rec then ns.N.AddTooltipLines(GameTooltip, rec, true) end
     GameTooltip:Show()
 end
 
@@ -265,8 +268,8 @@ function ns.RefreshLive()
         end
         for _, p in ipairs(ns.Sorted(d)) do
             n = n + 1
-            local text = ns.NotesMark(p.name) .. ns.Display(p.name) .. ns.NeedTag(d, p.name,
-                p.choice)
+            local text = ns.NotesMark(p.name) .. ns.Display(p.name)
+                .. ns.NeedTag(d, p.name, p.choice) .. ns.VerdictTag(d, p.name, p.choice)
             local won = p.name == d.winner
             local color = won and GOOD or p.choice == "pass" and GRAY_FONT_COLOR
             local l = Put(n, ns.ICON[p.choice] or ns.ICON.pass, text,

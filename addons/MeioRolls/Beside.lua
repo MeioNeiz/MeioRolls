@@ -1,10 +1,11 @@
 -- Beside each Blizzard roll window: who has chosen what so far, so you see "Tankguy needed"
--- before you click. And the mover: shift-drag a roll window to move them all; the windows
+-- before you click, with a verdict on a Need that looks wrong, and (self-check, off by
+-- default) a line on your own Need: "You can't use mail - a Hunter here can". And the mover: shift-drag a roll window to move them all; the windows
 -- are then anchored to our own frame instead of GroupLootContainer (which the alert
 -- system places), re-applied after every GroupLootContainer_Update.
 local _, ns = ...
 
-local ROW, WIDTH = 16, 190
+local ROW, WIDTH = 16, 230
 local ICON = {
     need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
     greed = "Interface\\Buttons\\UI-GroupLoot-Coin-Up",
@@ -28,6 +29,10 @@ local function Panel(frame)
     p:SetBackdropColor(0, 0, 0, 0.8)
     p:SetBackdropBorderColor(0.6, 0.6, 0.6)
     p.rows = {}
+    p.mine = p:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    p.mine:SetPoint("TOPLEFT", 6, -6)
+    p.mine:SetWidth(WIDTH - 12)
+    p.mine:SetJustifyH("LEFT")
     panels[frame] = p
     return p
 end
@@ -37,7 +42,6 @@ local function Row(p, i)
     if r then return r end
     r = CreateFrame("Frame", nil, p)
     r:SetSize(WIDTH - 12, ROW)
-    r:SetPoint("TOPLEFT", 6, -6 - (i - 1) * ROW)
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(ROW - 2, ROW - 2)
     r.icon:SetPoint("LEFT")
@@ -57,17 +61,32 @@ local function Row(p, i)
     return r
 end
 
+-- your own window: what speaks against your Need, or nil
+local function SelfLine(frame)
+    if not (ns.db.selfcheck and frame.rollID and GetLootRollItemLink) then return end
+    local link = GetLootRollItemLink(frame.rollID)
+    return link and ns.N.SelfCheck(link)
+end
+
 local function Fill(frame)
     local p = Panel(frame)
     local d = ns.db.beside and ns.DropForRoll(frame.rollID)
     local list = d and ns.Sorted(d) or {}
-    if #list == 0 then p:Hide() return end
+    local mine = SelfLine(frame)
+    if #list == 0 and not mine then p:Hide() return end
+    local top = 6
+    p.mine:SetShown(mine ~= nil)
+    if mine then
+        p.mine:SetText(mine)
+        top = top + p.mine:GetStringHeight() + 4
+    end
     for i, pl in ipairs(list) do
         local r = Row(p, i)
+        r:SetPoint("TOPLEFT", 6, -top - (i - 1) * ROW)
         r.icon:SetTexture(ICON[pl.choice] or ICON.pass)
         r.icon:SetDesaturated(pl.choice == "pass")
         r.name:SetText(ns.NotesMark(pl.name) .. ns.Display(pl.name)
-            .. ns.NeedTag(d, pl.name, pl.choice))
+            .. ns.NeedTag(d, pl.name, pl.choice) .. ns.VerdictTag(d, pl.name, pl.choice))
         r.drop, r.player = d, pl.name
         r.roll:SetText(pl.roll or "")
         local c = pl.choice == "pass" and GRAY_FONT_COLOR or HIGHLIGHT_FONT_COLOR
@@ -75,7 +94,7 @@ local function Fill(frame)
         r:Show()
     end
     for i = #list + 1, #p.rows do p.rows[i]:Hide() end
-    p:SetHeight(12 + #list * ROW)
+    p:SetHeight(top + 6 + #list * ROW)
     p:Show()
 end
 

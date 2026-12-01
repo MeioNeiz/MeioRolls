@@ -9,7 +9,7 @@ local ADDON, ns = ...
 
 local KEEP = 500 -- drops kept in the history (grouped into runs: Runs.lua)
 
-local DEFAULTS = { beside = true, live = false, chat = true, move = true }
+local DEFAULTS = { beside = true, live = false, chat = true, move = true, selfcheck = false }
 
 local db
 
@@ -122,12 +122,19 @@ function ns.Display(name)
     return type(name) == "string" and name:match("^[^%-]+") or name
 end
 
--- MeioNotes' thumb before a name, and its "needed 5/6" for a heavy needer, when loaded
+-- the player record's thumb before a name, and "needed 5/6" for a heavy needer
 function ns.NotesMark(name)
-    if name == ns.Me() or not (MeioNotes and MeioNotes.Mark) then return "" end
-    local ok, icon, need = pcall(MeioNotes.Mark, name, 12)
-    if not ok then return "" end
+    if name == ns.Me() then return "" end
+    local icon, need = ns.N.Mark(name, 12)
     return icon or "", need
+end
+
+-- " - can't use plate" after a Need: muted the first time, red on a pattern
+function ns.VerdictTag(d, name, choice)
+    if choice ~= "need" then return "" end
+    local short, pattern = ns.N.Verdict(name, d.item)
+    if not short then return "" end
+    return (pattern and " |cffff8080" or " |cff999999") .. short .. "|r"
 end
 
 -- players by choice (need first), highest roll first: { name, choice, roll }
@@ -228,6 +235,7 @@ local function Init()
     -- a reload ends every roll in flight: their windows and chat are gone
     for _, d in ipairs(db.drops) do d.rollID = nil d.done = true end
     ns.db = db
+    ns.N.Init()
 end
 
 -- saves from before ns.Norm: "Brom" (your choice) and "Brom Stonemane" (your roll) split
@@ -286,24 +294,30 @@ local TOGGLES = {
     live = "Live board of rolls after your window closes",
     chat = "Chat summary when someone wins",
     move = "Shift-drag a roll window to move them all",
+    selfcheck = "Check your own Need on your roll window",
 }
+local ROLL_TOGGLES = { "beside", "live", "chat", "move", "selfcheck" }
 
 local function Help()
-    Say("who needed, greeded or passed on each drop")
+    Say("who rolled what on each drop, and a private record of the players you group with")
     local function Line(cmd, text) print("  " .. Cmd(cmd) .. " - " .. text) end
+    print("|cff999999Rolls|r")
     Line("/rolls", "the last drops and who rolled what")
     Line("/rolls stats", "your roll luck: wins against chance, average rolls")
     Line("/rolls share", "post this group's roll luck to the group's chat")
-    for _, key in ipairs({ "beside", "live", "chat", "move" }) do
+    for _, key in ipairs(ROLL_TOGGLES) do
         Line("/rolls " .. key .. " on||off",
             TOGGLES[key] .. " (now " .. OnOff(db[key]) .. ")")
     end
     Line("/rolls reset", "roll windows and the live board back where they start")
     Line("/rolls clear", "empty the history")
     Line("/rolls clearstats", "start your roll luck from zero")
-    print("  Settings: Esc > Options > AddOns > MeioRolls ("
-        .. Cmd("/rolls settings") .. ")")
+    print("|cff999999Player record|r")
+    ns.N.HelpLines(Line)
+    print("  Settings: Esc > Options > AddOns > MeioRolls (" .. Cmd("/rolls settings")
+        .. ", " .. Cmd("/notes settings") .. ")")
 end
+ns.Help = Help
 
 SLASH_MEIOROLLS1 = "/rolls"
 SLASH_MEIOROLLS2 = "/meiorolls"

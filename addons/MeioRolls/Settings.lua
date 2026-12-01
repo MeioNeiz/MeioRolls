@@ -3,22 +3,27 @@ local _, ns = ...
 
 local category, layout
 
-local function Checkbox(key, name, tip, default)
-    local setting = Settings.RegisterAddOnSetting(category, "MEIOROLLS_" .. key:upper(), key,
-        ns.db, Settings.VarType.Boolean, name, default)
+local function Checkbox(key, name, tip, default, tbl, onChange)
+    local var = "MEIOROLLS_" .. (tbl and "NOTES_" or "") .. key:upper()
+    local setting = Settings.RegisterAddOnSetting(category, var, key, tbl or ns.db,
+        Settings.VarType.Boolean, name, default)
     Settings.CreateCheckbox(category, setting, tip)
     if Settings.SetOnValueChangedCallback then
-        Settings.SetOnValueChangedCallback("MEIOROLLS_" .. key:upper(), ns.Refresh)
+        Settings.SetOnValueChangedCallback(var, onChange or ns.Refresh)
+    end
+end
+
+local function Header(name, tip)
+    if CreateSettingsListSectionHeaderInitializer then
+        layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(name, tip))
     end
 end
 
 local function Register()
     if category or not (Settings and Settings.RegisterVerticalLayoutCategory) then return end
     category, layout = Settings.RegisterVerticalLayoutCategory("MeioRolls")
-    if CreateSettingsListSectionHeaderInitializer then
-        layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Who rolled what",
-            "From the loot lines in chat: works for any group roll, in or out of combat."))
-    end
+    Header("Who rolled what",
+        "From the loot lines in chat: works for any group roll, in or out of combat.")
     Checkbox("beside", "Show who chose", "Next to each roll window, who has "
         .. "already chosen Need, Greed or Pass, and their number. /rolls beside on||off", true)
     Checkbox("live", "Live board", "Your roll window closes when you choose: a small "
@@ -28,13 +33,29 @@ local function Register()
         .. "everyone's choice. /rolls chat on||off", true)
     Checkbox("move", "Shift-drag moves", "Hold Shift and drag any roll "
         .. "window: they all move and stay there. /rolls move on||off", true)
+    Checkbox("selfcheck", "Check your Need", "On your own roll window, before you click: "
+        .. "a line when your class can't use the item (and which class in the group can), or "
+        .. "you already wear a higher item level there. New extras start off. "
+        .. "/rolls selfcheck on||off", false)
+    Header("Player record", "Only you see it: nothing is sent to anyone. Shared by all your "
+        .. "characters.")
+    local N = ns.N
+    for _, t in ipairs(N.TOGGLES) do
+        Checkbox(t[1], t[2], t[3] .. " /notes " .. t[1] .. " on||off", t[4] ~= false, N.db,
+            t[1] == "events" and function() N.EventsChanged() end or ns.Refresh)
+    end
     if CreateSettingsButtonInitializer then
         layout:AddInitializer(CreateSettingsButtonInitializer("Window position", "Reset",
-            function() ns.ResetPosition() end, "Put roll windows back where the game puts "
-            .. "them (/rolls reset).", true))
+            function()
+                ns.ResetPosition()
+                N.ResetWindow()
+            end, "Put roll windows and the players window back where they start "
+            .. "(/rolls reset, /notes reset).", true))
         layout:AddInitializer(CreateSettingsButtonInitializer("History", "Open",
             function() ns.ToggleHistory() end, "The last drops and who rolled what "
             .. "(/rolls).", true))
+        layout:AddInitializer(CreateSettingsButtonInitializer("Players", "Open",
+            function() N.ToggleWindow() end, "Players you met and your notes (/notes).", true))
     end
     Settings.RegisterAddOnCategory(category)
 end

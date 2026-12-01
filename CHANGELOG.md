@@ -1,5 +1,19 @@
 # Meio Rolls
 
+## 2.0.0
+
+- Meio Notes is now part of Meio Rolls: one private record of each player you group with
+  (needs with you, wins, who removed you after your summon, thumbs and notes), under their
+  invite, when they join, on their tooltip and in the group finder. Your notes move over by
+  themselves; `/notes` still works, and Meio Notes turns itself off
+- Need verdicts (off at first, `/notes events on`): "can't use plate" or "wears better"
+  beside the roll window and on the live board, grey the first time, red once it is a habit
+- Check your Need (off at first, `/rolls selfcheck on`): on your own roll window, when your
+  class can't use the item (and who here can) or you already wear better
+- More warnings (off at first, `/notes doors on`): a noted player's record at the top of
+  their right-click menu, and a mark on their whispers
+- Hovering a name beside the roll window or on the live board shows their whole record
+
 ## 1.1.0
 
 - Live board, off at first (`/rolls live on` or Settings): once your roll window closes it
