@@ -264,7 +264,8 @@ function ns.RefreshLive()
         Put(n, icon, d.item).link = d.item
         if d.done then
             n = n + 1
-            Put(n, nil, ns.Headline(d), nil, GOOD)
+            local really = ns.ReallyTag(d, true)
+            Put(n, nil, ns.Headline(d) .. (really ~= "" and "," .. really or ""), nil, GOOD)
         end
         for _, p in ipairs(ns.Sorted(d)) do
             n = n + 1

@@ -46,6 +46,8 @@ local function Row(i)
             GameTooltip:AddDoubleLine(name, right, win and 0.25 or 1, 1, win and 0.25 or 1,
                 1, 1, 1)
         end
+        local really = ns.ReallyDetail(self.drop)
+        if really then GameTooltip:AddLine(really, 1, 0.5, 0.5, true) end
         GameTooltip:Show()
     end)
     r:SetScript("OnLeave", GameTooltip_Hide)
@@ -100,7 +102,8 @@ function ns.RefreshHistory()
         if d then
             r.icon:SetTexture(d.itemID and C_Item.GetItemIconByID(d.itemID) or 134400)
             r.item:SetText(d.item)
-            r.headline:SetText(ns.Headline(d))
+            local really = ns.ReallyTag(d, true)
+            r.headline:SetText(ns.Headline(d) .. (really ~= "" and "," .. really or ""))
             if d.winner then r.headline:SetTextColor(0.25, 1, 0.25)
             else r.headline:SetTextColor(1, 1, 1) end
             r.choices:SetText(ns.ChoicesLine(d))

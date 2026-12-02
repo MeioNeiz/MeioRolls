@@ -17,6 +17,9 @@ without others running it.
 - Beside each roll window: who chose Need, Greed or Pass so far, and their number
 - One line in chat when a drop is won: who won, how, and everyone's choice and roll
 - A repeat Need in the same group is tagged "(2nd need)"
+- Drops that went to the wrong class are marked by themselves ("really for a Warrior"), and
+  leaving the dungeon shows a run card of them: "Sharp Axe went to Bob (Mage): really for a
+  Warrior". Only you see it
 - Live board (starts off): your roll window closes as soon as you choose, so a small board
   keeps the roll up with who chose what and who the group still waits for
 - Need verdicts (start off): a Mage needing plate or a Warrior needing pants worse than his
@@ -45,7 +48,8 @@ Settings: Esc > Options > AddOns > MeioRolls, or `/rolls settings`. Each part tu
 
 - `/rolls`: the history window
 - `/rolls stats`, `/rolls share`: your roll luck in chat, or this group's to the group
-- `/rolls beside|live|chat|move|selfcheck on|off`: each roll part on or off
+- `/rolls card`: this group's run card, the drops that went to the wrong class
+- `/rolls beside|live|chat|move|really|selfcheck on|off`: each roll part on or off
 - `/rolls reset`: roll windows and the live board back where they start
 - `/rolls clear`, `/rolls clearstats`: empty the history, start your luck from zero
 - `/notes`: players you met and your notes

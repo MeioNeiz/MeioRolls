@@ -1,5 +1,13 @@
 # Meio Rolls
 
+## 2.1.0
+
+- Drops that went to the wrong class are marked by themselves: when the winner's class can't
+  use the item (armour, weapon, class-only item) or has no use for its stats, while a class
+  that can rolled for it, the chat line and the history say "really for a Warrior". Leaving
+  the dungeon prints a run card with those drops ("Sharp Axe went to Bob (Mage): really for
+  a Warrior"); `/rolls card` shows it again. Only you see it. Off with `/rolls really off`
+
 ## 2.0.0
 
 - Meio Notes is now part of Meio Rolls: one private record of each player you group with

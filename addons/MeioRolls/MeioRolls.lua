@@ -9,7 +9,8 @@ local ADDON, ns = ...
 
 local KEEP = 500 -- drops kept in the history (grouped into runs: Runs.lua)
 
-local DEFAULTS = { beside = true, live = false, chat = true, move = true, selfcheck = false }
+local DEFAULTS = { beside = true, live = false, chat = true, move = true, selfcheck = false,
+    really = true }
 
 local db
 
@@ -56,10 +57,12 @@ local function Zone()
     local z = GetRealZoneText and GetRealZoneText()
     return z ~= "" and z or nil
 end
+ns.Zone = Zone
 
 local function NewDrop(item)
+    local inside = IsInInstance()
     local d = { item = item, itemID = ItemID(item), players = {}, at = time(), zone = Zone(),
-        char = ns.MeKey() }
+        char = ns.MeKey(), inst = inside or nil }
     table.insert(db.drops, d)
     while #db.drops > KEEP do table.remove(db.drops, 1) end
     return d
@@ -208,9 +211,14 @@ function ns.OnLoot(msg)
         pl.choice = p.choice or pl.choice
         pl.roll = p.roll or pl.roll
         d.winner, d.done = p.name, true
+        d.really = ns.Really(d)
         ns.Ended(d)
         ns.Tally(d)
-        if db.chat then Say(d.item .. " " .. ns.Headline(d) .. ". " .. ns.ChoicesLine(d)) end
+        if db.chat then
+            local really = ns.ReallyTag(d)
+            Say(d.item .. " " .. ns.Headline(d) .. (really ~= "" and ", " .. really or "")
+                .. ". " .. ns.ChoicesLine(d))
+        end
     elseif p.kind == "allpassed" then
         d.allPassed, d.done = true, true
         ns.Ended(d)
@@ -295,8 +303,9 @@ local TOGGLES = {
     chat = "Chat summary when someone wins",
     move = "Shift-drag a roll window to move them all",
     selfcheck = "Check your own Need on your roll window",
+    really = "Mark drops that went to the wrong class",
 }
-local ROLL_TOGGLES = { "beside", "live", "chat", "move", "selfcheck" }
+local ROLL_TOGGLES = { "beside", "live", "chat", "move", "really", "selfcheck" }
 
 local function Help()
     Say("who rolled what on each drop, and a private record of the players you group with")
@@ -305,6 +314,7 @@ local function Help()
     Line("/rolls", "the last drops and who rolled what")
     Line("/rolls stats", "your roll luck: wins against chance, average rolls")
     Line("/rolls share", "post this group's roll luck to the group's chat")
+    Line("/rolls card", "this group's run card: drops that went to the wrong class")
     for _, key in ipairs(ROLL_TOGGLES) do
         Line("/rolls " .. key .. " on||off",
             TOGGLES[key] .. " (now " .. OnOff(db[key]) .. ")")
@@ -341,6 +351,8 @@ SlashCmdList.MEIOROLLS = function(msg)
         ns.PrintStats()
     elseif cmd == "share" then
         ns.Share()
+    elseif cmd == "card" then
+        ns.PrintCard()
     elseif cmd == "clearstats" then
         ns.ClearStats()
         Refresh()

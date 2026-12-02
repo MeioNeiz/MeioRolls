@@ -385,6 +385,9 @@ function ns.SelfCheck(link)
     if low >= lvl then return ("You wear item level %d there"):format(low) end
 end
 
+-- for Really.lua (the drops that went to the wrong class)
+ns.CanUse, ns.ItemKind, ns.ClassName, ns.ClassOf = CanUse, Info, ClassName, ClassOf
+
 local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("INSPECT_READY")
