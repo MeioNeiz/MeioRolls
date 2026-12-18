@@ -2,7 +2,7 @@
 
 Lost a drop to someone who needs on everything? Meio Rolls shows who needed, greeded or passed on every drop, and remembers them: a private record of each player's needs that warns you when they invite you, join or list in the group finder.
 
-For WoW Forever. Does one job: who rolled what on your drops, remembered per player. Only you see the record: nothing is sent to anyone.
+For WoW Forever. Does one job: who rolled what on your drops, remembered per player. The record stays private. Group luck callouts are optional and start off.
 
 ![Before: a Cruel Barb roll window and plain loot lines in chat; with Meio Rolls, who has
 already chosen Need, Greed or Pass sits beside the window, and the Smelting Pants drop gets
@@ -16,6 +16,8 @@ without others running it.
 
 - Beside each roll window: who chose Need, Greed or Pass so far, and their number
 - One line in chat when a drop is won: who won, how, and everyone's choice and roll
+- Turn on group chat reports for unusually lucky or unlucky runs with
+  `/rolls callout on`. Reports cover roll averages and wins in the current run.
 - A repeat Need in the same group is tagged "(2nd need)"
 - Drops that went to the wrong class are marked by themselves ("really for a Warrior"), and
   leaving the dungeon shows a run card of them: "Sharp Axe went to Bob (Mage): really for a

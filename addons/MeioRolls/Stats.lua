@@ -91,6 +91,7 @@ local function Phi(z)
         - 0.284496736) * t + 0.254829592) * t * math.exp(-x * x)
     return z >= 0 and (1 + erf) / 2 or (1 - erf) / 2
 end
+ns.Phi = Phi
 
 -- share of players whose average over as many fair 1-100 rolls would be lower than yours
 function ns.RollLuck(s)

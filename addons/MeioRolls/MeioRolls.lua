@@ -10,7 +10,7 @@ local ADDON, ns = ...
 local KEEP = 500 -- drops kept in the history (grouped into runs: Runs.lua)
 
 local DEFAULTS = { beside = true, live = false, chat = true, move = true, selfcheck = false,
-    really = true }
+    really = true, callout = false }
 
 local db
 
@@ -214,6 +214,7 @@ function ns.OnLoot(msg)
         d.really = ns.Really(d)
         ns.Ended(d)
         ns.Tally(d)
+        ns.Callout()
         if db.chat then
             local really = ns.ReallyTag(d)
             Say(d.item .. " " .. ns.Headline(d) .. (really ~= "" and ", " .. really or "")
@@ -304,8 +305,10 @@ local TOGGLES = {
     move = "Shift-drag a roll window to move them all",
     selfcheck = "Check your own Need on your roll window",
     really = "Mark drops that went to the wrong class",
+    callout = "Post unlikely luck (roll average, wins) to the group's chat",
 }
-local ROLL_TOGGLES = { "beside", "live", "chat", "move", "really", "selfcheck" }
+local ROLL_TOGGLES = { "beside", "live", "chat", "move", "really", "selfcheck",
+    "callout" }
 
 local function Help()
     Say("who rolled what on each drop, and a private record of the players you group with")

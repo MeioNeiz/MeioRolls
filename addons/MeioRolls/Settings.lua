@@ -42,6 +42,12 @@ local function Register()
         .. "a line when your class can't use the item (and which class in the group can), or "
         .. "you already wear a higher item level there. New extras start off. "
         .. "/rolls selfcheck on||off", false)
+    Checkbox("callout", "Call out luck", "After a drop is won, one line to the group's "
+        .. "chat when someone's luck this group is unlikely with fair dice (1 in 25 or "
+        .. "rarer): "
+        .. "their roll average, or how many fair rolls they won, too many or too few. Each "
+        .. "player once, again only when it gets five times rarer. Solo: only you see it. "
+        .. "New extras start off. /rolls callout on||off", false)
     Header("Player record", "Only you see it: nothing is sent to anyone. Shared by all your "
         .. "characters.")
     local N = ns.N
