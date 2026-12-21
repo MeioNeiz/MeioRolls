@@ -19,7 +19,8 @@ without others running it.
 - Turn on group chat reports for unusually lucky or unlucky runs with
   `/rolls callout on`. Reports cover roll averages and wins in the current run.
 - A repeat Need in the same group is tagged "(2nd need)"
-- Drops that went to the wrong class are marked by themselves ("really for a Warrior"), and
+- Drops won on Need by a class that can't equip them, while one that can also rolled, are
+  marked by themselves ("really for a Warrior"), and
   leaving the dungeon shows a run card of them: "Sharp Axe went to Bob (Mage): really for a
   Warrior". Only you see it
 - Live board (starts off): your roll window closes as soon as you choose, so a small board

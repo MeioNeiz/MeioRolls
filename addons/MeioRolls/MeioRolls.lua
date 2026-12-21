@@ -211,7 +211,7 @@ function ns.OnLoot(msg)
         pl.choice = p.choice or pl.choice
         pl.roll = p.roll or pl.roll
         d.winner, d.done = p.name, true
-        d.really = ns.Really(d)
+        d.really, d.reallyRules = ns.Really(d), ns.REALLY_RULES
         ns.Ended(d)
         ns.Tally(d)
         ns.Callout()

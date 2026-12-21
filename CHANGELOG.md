@@ -1,5 +1,14 @@
 # Meio Rolls
 
+## 2.1.1
+
+- Fairer "really for a Warrior" marks: only when the winner rolled Need and their class can't
+  equip the item. Greed wins and guesses from an item's stats are no longer marked, and old
+  marks in your history are judged again by the same rules
+- Rogues can use one-handed axes and Druids can use polearms on Forever: Need verdicts no
+  longer say they can't, and old notes that did no longer count against them
+- The run card says when a drop has no recorded winner, instead of calling every drop fine
+
 ## 2.1.0
 
 - Drops that went to the wrong class are marked by themselves: when the winner's class can't

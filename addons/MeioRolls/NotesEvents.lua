@@ -12,7 +12,7 @@ local SAME_DROP = 600 -- a history drop and a live event this close are the same
 
 local ARMOUR, WEAPON = 4, 2
 
--- what each class can use in classic (Forever may differ: the in-game check says so).
+-- Forever includes one-handed axes for Rogues and polearms for Druids.
 -- Plate and mail at 40 and "should wear the top armour" are left out: players disagree.
 local A = { cloth = 1, leather = 2, mail = 3, plate = 4, shield = 6, libram = 7, idol = 8,
     totem = 9 }
@@ -35,14 +35,14 @@ local CAN = {
         Set(W, { "axe", "axe2", "sword", "sword2", "polearm", "staff", "fist", "dagger", "bow",
             "gun", "crossbow", "thrown" }) },
     ROGUE = { Set(A, { "cloth", "leather" }),
-        Set(W, { "dagger", "sword", "mace", "fist", "bow", "gun", "crossbow", "thrown" }) },
+        Set(W, { "axe", "dagger", "sword", "mace", "fist", "bow", "gun", "crossbow", "thrown" }) },
     PRIEST = { Set(A, { "cloth" }), Set(W, { "mace", "staff", "dagger", "wand" }) },
     SHAMAN = { Set(A, { "cloth", "leather", "mail", "shield", "totem" }),
         Set(W, { "axe", "axe2", "mace", "mace2", "staff", "fist", "dagger" }) },
     MAGE = { Set(A, { "cloth" }), Set(W, { "sword", "staff", "dagger", "wand" }) },
     WARLOCK = { Set(A, { "cloth" }), Set(W, { "sword", "staff", "dagger", "wand" }) },
     DRUID = { Set(A, { "cloth", "leather", "idol" }),
-        Set(W, { "mace", "mace2", "staff", "fist", "dagger" }) },
+        Set(W, { "mace", "mace2", "polearm", "staff", "fist", "dagger" }) },
 }
 -- only these can be "can't use": anything else (fishing poles, misc, new kinds) never is
 local JUDGED = { [ARMOUR] = {}, [WEAPON] = {} }
@@ -144,6 +144,18 @@ end
 local function Info(link)
     local ok, _, _, sub, equipLoc, _, classID, subID = pcall(C_Item.GetItemInfoInstant, link)
     if ok and classID then return classID, subID, (sub or "that"):lower(), equipLoc end
+end
+
+-- Ignore old proficiency warnings without deleting the original notes.
+function ns.ObsoleteNeed(ev)
+    if not (ev.item and ev.why) then return false end
+    -- the class is in the text: the record itself may not hold one
+    local function By(class)
+        return ev.why:find("a " .. ClassName(class) .. " can't use ", 1, true) ~= nil
+    end
+    local classID, subID = Info(ev.item)
+    return classID == WEAPON and (subID == W.axe and By("ROGUE")
+        or subID == W.polearm and By("DRUID"))
 end
 
 -- why a Need by this player on this item is out of line, or nil: "a Mage can't use plate",
@@ -386,6 +398,7 @@ function ns.SelfCheck(link)
 end
 
 -- for Really.lua (the drops that went to the wrong class)
+function ns.KnownClass(class) return CAN[class] ~= nil end
 ns.CanUse, ns.ItemKind, ns.ClassName, ns.ClassOf = CanUse, Info, ClassName, ClassOf
 
 local f = CreateFrame("Frame")

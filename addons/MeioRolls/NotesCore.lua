@@ -94,7 +94,9 @@ end
 function ns.LastEvent(p, kind)
     local last, n = nil, 0
     for _, ev in ipairs(p and p.events or {}) do
-        if ev.kind == kind then last, n = ev, n + 1 end
+        if ev.kind == kind and (kind ~= "ninja" or not ns.ObsoleteNeed(ev)) then
+            last, n = ev, n + 1
+        end
     end
     return last, n
 end

@@ -33,8 +33,8 @@ local function Register()
         .. "everyone's choice. /rolls chat on||off", true)
     Checkbox("move", "Shift-drag moves", "Hold Shift and drag any roll "
         .. "window: they all move and stay there. /rolls move on||off", true)
-    Checkbox("really", "Wrong class", "When a drop goes to a player whose class "
-        .. "can't use it (armour, weapon, class-only item) or has no use for its stats, while a "
+    Checkbox("really", "Wrong class", "When a player wins on Need and their class "
+        .. "can't equip the item (armour, weapon, class restriction), while a "
         .. "class that can rolled for it: \"really for a Warrior\" after the winner in the chat "
         .. "line and the history, and a run card when you leave the dungeon (/rolls card). "
         .. "Only you see it. /rolls really on||off", true)
