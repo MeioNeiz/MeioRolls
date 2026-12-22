@@ -267,7 +267,8 @@ function ns.RefreshLive()
             local really = ns.ReallyTag(d, true)
             Put(n, nil, ns.Headline(d) .. (really ~= "" and "," .. really or ""), nil, GOOD)
         end
-        for _, p in ipairs(ns.Sorted(d)) do
+        local list, rest = ns.TopRolls(d, math.min(12, math.floor(24 / #drops)))
+        for _, p in ipairs(list) do
             n = n + 1
             local text = ns.NotesMark(p.name) .. ns.Display(p.name)
                 .. ns.NeedTag(d, p.name, p.choice) .. ns.VerdictTag(d, p.name, p.choice)
@@ -277,6 +278,10 @@ function ns.RefreshLive()
                 p.choice ~= "pass" and p.roll or "", color)
             l.icon:SetDesaturated(p.choice == "pass")
             l.name, l.drop = p.name, d
+        end
+        if rest then
+            n = n + 1
+            Put(n, nil, rest, nil, GRAY_FONT_COLOR)
         end
         local waiting = not d.done and WaitingLine(d, group)
         if waiting then

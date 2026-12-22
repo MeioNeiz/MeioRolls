@@ -41,6 +41,24 @@ local LINES = {
     { "LOOT_ROLL_STARTED", "started", nil, "id item" },
 }
 
+-- every way the client says an item was handed over: the server picks "loot" or "item".
+-- Crafted and refunded items are not loot
+local RECEIVED = {
+    { "LOOT_ITEM_SELF_MULTIPLE", nil, nil, "item count", true },
+    { "LOOT_ITEM_PUSHED_SELF_MULTIPLE", nil, nil, "item count", true },
+    { "LOOT_ITEM_BONUS_ROLL_SELF_MULTIPLE", nil, nil, "item count", true },
+    { "LOOT_ITEM_SELF", nil, nil, "item", true },
+    { "LOOT_ITEM_PUSHED_SELF", nil, nil, "item", true },
+    { "LOOT_ITEM_BONUS_ROLL_SELF", nil, nil, "item", true },
+    { "LOOT_ITEM_MULTIPLE", nil, nil, "name item count" },
+    { "LOOT_ITEM_PUSHED_MULTIPLE", nil, nil, "name item count" },
+    { "LOOT_ITEM_BONUS_ROLL_MULTIPLE", nil, nil, "name item count" },
+    { "LOOT_ITEM_WHILE_PLAYER_INELIGIBLE", nil, nil, "name item" },
+    { "LOOT_ITEM", nil, nil, "name item" },
+    { "LOOT_ITEM_PUSHED", nil, nil, "name item" },
+    { "LOOT_ITEM_BONUS_ROLL", nil, nil, "name item" },
+}
+
 -- the format's literal text as a pattern; "%%" in a format prints one "%"
 local function Escape(s)
     return (s:gsub("%%%%", "%%"):gsub("[%(%)%.%+%-%*%?%[%]%^%$%%]", "%%%0"))
@@ -87,10 +105,9 @@ local function ToPattern(fmt)
     return table.concat(parts), order
 end
 
-local compiled
-local function Compile()
-    compiled = {}
-    for _, l in ipairs(LINES) do
+local function Compile(lines)
+    local compiled = {}
+    for _, l in ipairs(lines) do
         local fmt = _G[l[1]]
         if type(fmt) == "string" then
             local fields = {}
@@ -102,6 +119,7 @@ local function Compile()
             end
         end
     end
+    return compiled
 end
 
 local WORDS
@@ -111,9 +129,7 @@ local function ChoiceFromWord(word)
     return WORDS[word]
 end
 
-function ns.ParseLoot(msg)
-    if type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) then return end
-    if not compiled then Compile() end
+local function Match(msg, compiled)
     for _, c in ipairs(compiled) do
         local caps = { msg:match(c.pattern) }
         if caps[1] then
@@ -122,11 +138,29 @@ function ns.ParseLoot(msg)
                 local f = c.fields[arg]
                 if f then out[f] = caps[i] end
             end
-            out.id = tonumber(out.id)
-            out.roll = tonumber(out.roll)
-            if out.word then out.choice = ChoiceFromWord(out.word) out.word = nil end
             if c.self then out.name = ns.Me() else out.name = ns.Norm(out.name) end
             return out
         end
     end
+end
+
+local rolls, received
+function ns.ParseLoot(msg)
+    if type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) then return end
+    rolls = rolls or Compile(LINES)
+    local out = Match(msg, rolls)
+    if not out then return end
+    out.id = tonumber(out.id)
+    out.roll = tonumber(out.roll)
+    if out.word then out.choice = ChoiceFromWord(out.word) out.word = nil end
+    return out
+end
+
+function ns.ParseReceived(msg)
+    if type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) then return end
+    received = received or Compile(RECEIVED)
+    local out = Match(msg, received)
+    if not out then return end
+    out.count = tonumber(out.count) or 1
+    return out
 end

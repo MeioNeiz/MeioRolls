@@ -5,7 +5,7 @@
 -- system places), re-applied after every GroupLootContainer_Update.
 local _, ns = ...
 
-local ROW, WIDTH = 16, 230
+local ROW, WIDTH, MAX_ROWS = 16, 230, 8
 local ICON = {
     need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
     greed = "Interface\\Buttons\\UI-GroupLoot-Coin-Up",
@@ -21,7 +21,6 @@ local function Panel(frame)
     local p = panels[frame]
     if p then return p end
     p = CreateFrame("Frame", nil, frame, "BackdropTemplate")
-    p:SetPoint("TOPLEFT", frame, "TOPRIGHT", 2, -4)
     p:SetWidth(WIDTH)
     p:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
@@ -33,6 +32,8 @@ local function Panel(frame)
     p.mine:SetPoint("TOPLEFT", 6, -6)
     p.mine:SetWidth(WIDTH - 12)
     p.mine:SetJustifyH("LEFT")
+    p.rest = p:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    p.rest:SetPoint("BOTTOMLEFT", 6, 7)
     panels[frame] = p
     return p
 end
@@ -61,6 +62,17 @@ local function Row(p, i)
     return r
 end
 
+-- right of the window and down, or whichever side has room: never over its buttons
+local function PlacePanel(p, frame)
+    local right, top = frame:GetRight(), frame:GetTop()
+    local flip = right and right + 2 + WIDTH > UIParent:GetRight()
+    local up = top and top - 4 < p:GetHeight()
+    p:ClearAllPoints()
+    p:SetPoint((up and "BOTTOM" or "TOP") .. (flip and "RIGHT" or "LEFT"), frame,
+        (up and "BOTTOM" or "TOP") .. (flip and "LEFT" or "RIGHT"), flip and -2 or 2,
+        up and 4 or -4)
+end
+
 -- your own window: what speaks against your Need, or nil
 local function SelfLine(frame)
     if not (ns.db.selfcheck and frame.rollID and GetLootRollItemLink) then return end
@@ -71,7 +83,8 @@ end
 local function Fill(frame)
     local p = Panel(frame)
     local d = ns.db.beside and ns.DropForRoll(frame.rollID)
-    local list = d and ns.Sorted(d) or {}
+    local list, rest = {}, nil
+    if d then list, rest = ns.TopRolls(d, MAX_ROWS) end
     local mine = SelfLine(frame)
     if #list == 0 and not mine then p:Hide() return end
     local top = 6
@@ -94,7 +107,9 @@ local function Fill(frame)
         r:Show()
     end
     for i = #list + 1, #p.rows do p.rows[i]:Hide() end
-    p:SetHeight(top + 6 + #list * ROW)
+    p.rest:SetText(rest or "")
+    p:SetHeight(top + 6 + (#list + (rest and 1 or 0)) * ROW)
+    PlacePanel(p, frame)
     p:Show()
 end
 

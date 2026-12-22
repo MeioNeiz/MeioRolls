@@ -48,6 +48,11 @@ local function Register()
         .. "their roll average, or how many fair rolls they won, too many or too few. Each "
         .. "player once, again only when it gets five times rarer. Solo: only you see it. "
         .. "New extras start off. /rolls callout on||off", false)
+    Checkbox("raidlog", "Raid loot log", "In raids only: who got each Rare or better item, by "
+        .. "roll or master loot, and after which boss (/rolls raid). Read from your loot "
+        .. "chat, so an item you get no line for (a raider far away) is missing, and one "
+        .. "traded on stays with whoever got it first. Only you see it. "
+        .. "New extras start off. /rolls raidlog on||off", false)
     Header("Player record", "Only you see it: nothing is sent to anyone. Shared by all your "
         .. "characters.")
     local N = ns.N

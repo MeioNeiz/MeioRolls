@@ -41,6 +41,9 @@ after your summon](docs/invite.png)
 
 - `/rolls`: every group you rolled with, one run at a time, with each drop and who rolled
   what; `/notes`: everyone you met, with search and Recent, Noted, In group and Flagged lists
+- Raid loot log (starts off): who got each Rare or better item in a raid, by roll or master
+  loot, and after which boss, one raid at a time; Copy gives the night as plain text. It reads
+  your own loot chat: items traded on stay with whoever got them first
 - Check your Need (starts off): on your own roll window, "You can't use plate - a Warrior
   here can" or "You wear item level 30 there", before you click
 - More warnings (start off): their record at the top of the right-click menu, above Invite,
@@ -52,7 +55,8 @@ Settings: Esc > Options > AddOns > MeioRolls, or `/rolls settings`. Each part tu
 - `/rolls`: the history window
 - `/rolls stats`, `/rolls share`: your roll luck in chat, or this group's to the group
 - `/rolls card`: this group's run card, the drops that went to the wrong class
-- `/rolls beside|live|chat|move|really|selfcheck on|off`: each roll part on or off
+- `/rolls raid`, `/rolls clearraids`: this character's raid loot, and emptying it
+- `/rolls beside|live|chat|move|really|selfcheck|callout|raidlog on|off`: each roll part on or off
 - `/rolls reset`: roll windows and the live board back where they start
 - `/rolls clear`, `/rolls clearstats`: empty the history, start your luck from zero
 - `/notes`: players you met and your notes

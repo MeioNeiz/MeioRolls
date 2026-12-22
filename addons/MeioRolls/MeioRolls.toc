@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: MeioRolls
 ## Notes: Who needed, greeded or passed on each drop, beside the roll window, and a private record of each player that warns you when they join, invite you or list. /rolls /notes
-## Version: 2.1.1
+## Version: 2.2.0
 ## Author: MeioNeiz
 ## X-Website: https://github.com/MeioNeiz/MeioRolls
 ## X-License: MIT
@@ -16,6 +16,7 @@ Parse.lua
 MeioRolls.lua
 Stats.lua
 Runs.lua
+Raid.lua
 NotesCore.lua
 NotesEvents.lua
 NotesTooltip.lua

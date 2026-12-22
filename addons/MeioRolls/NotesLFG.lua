@@ -97,9 +97,17 @@ end
 
 local hooked
 local function Hook()
-    if hooked or not LFGBrowseSearchEntry_Update then return end
+    if hooked then return end
+    -- from 1.60.2 a mixin, which each row copies when it is made: hooked as the finder loads
+    local mixin = _G.LFGBrowseSearchEntryMixin
+    if type(mixin) == "table" and mixin.Update then
+        hooksecurefunc(mixin, "Update", OnEntryUpdate)
+    elseif LFGBrowseSearchEntry_Update then
+        hooksecurefunc("LFGBrowseSearchEntry_Update", OnEntryUpdate)
+    else
+        return
+    end
     hooked = true
-    hooksecurefunc("LFGBrowseSearchEntry_Update", OnEntryUpdate)
     if LFGBrowseSearchEntryTooltip_UpdateAndShow then
         hooksecurefunc("LFGBrowseSearchEntryTooltip_UpdateAndShow", OnTooltip)
     end

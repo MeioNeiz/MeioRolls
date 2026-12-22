@@ -1,5 +1,17 @@
 # Meio Rolls
 
+## 2.2.0
+
+- Raid loot log, off at first (`/rolls raidlog on` or Settings): in raids, who got each Rare or
+  better item, by roll or master loot, and after which boss. `/rolls raid` or the new button in
+  the history shows it one raid at a time, Copy gives it as plain text, and a disconnect
+  carries on the same raid. It reads your own loot chat, so an item you get no loot line for is
+  missing, and an item traded on stays with whoever got it first
+- Long roll lists fit the screen in a full raid: beside the roll window, on the live board and
+  on hover, the top rolls, the winner and you are listed and the rest are counted. The list
+  beside a roll window moves to the side with room, never over its buttons
+- Ready for a change to the group finder in patch 1.60.2, which would have hidden your notes there
+
 ## 2.1.1
 
 - Fairer "really for a Warrior" marks: only when the winner rolled Need and their class can't

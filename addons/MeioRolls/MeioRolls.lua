@@ -10,7 +10,7 @@ local ADDON, ns = ...
 local KEEP = 500 -- drops kept in the history (grouped into runs: Runs.lua)
 
 local DEFAULTS = { beside = true, live = false, chat = true, move = true, selfcheck = false,
-    really = true, callout = false }
+    really = true, callout = false, raidlog = false }
 
 local db
 
@@ -50,6 +50,7 @@ function ns.Norm(name)
 end
 
 local function ItemID(link) return link and tonumber(link:match("item:(%d+)")) end
+ns.ItemID = ItemID
 
 local function Zone()
     local name, kind = GetInstanceInfo()
@@ -118,6 +119,7 @@ local LABEL = { need = "Need", greed = "Greed", de = "Disenchant", transmog = "T
     pass = "Passed" }
 local ORDER = { need = 1, transmog = 2, greed = 3, de = 4, pass = 5 }
 ns.ORDER = ORDER
+ns.LABEL = LABEL
 
 -- other realms' players by name alone: the history and chat lines stay short
 function ns.Display(name)
@@ -155,16 +157,49 @@ function ns.Sorted(d)
     return list
 end
 
+-- the first max of ns.Sorted, always with the winner and you, and the rest counted ("and 25
+-- more: 5 Need, 20 Passed"; nil when everyone fits): 40 raiders don't fit a screen
+function ns.TopRolls(d, max)
+    local list = ns.Sorted(d)
+    if #list <= max then return list end
+    local out, counts, rest = {}, {}, 0
+    local me = ns.Me()
+    local spare = max
+    for _, p in ipairs(list) do
+        if p.name == d.winner or p.name == me then spare = spare - 1 end
+    end
+    for _, p in ipairs(list) do
+        if p.name == d.winner or p.name == me then
+            out[#out + 1] = p
+        elseif spare > 0 then
+            out[#out + 1], spare = p, spare - 1
+        else
+            local label = LABEL[p.choice] or "?"
+            if not counts[label] then
+                counts[label] = 0
+                counts[#counts + 1] = label
+            end
+            counts[label], rest = counts[label] + 1, rest + 1
+        end
+    end
+    local parts = {}
+    for _, label in ipairs(counts) do parts[#parts + 1] = counts[label] .. " " .. label end
+    return out, ("and %d more: %s"):format(rest, table.concat(parts, ", "))
+end
+
+function ns.WinLine(name, choice, roll)
+    local how = VERB[choice]
+    if not how then return name .. " won" end
+    local number = roll and " (rolled " .. roll .. ")" or ""
+    return name .. " " .. how .. number .. " and won"
+end
+
 -- "Tankguy needed (rolled 87) and won" / "Everyone passed" / "Waiting for 2 choices"
 function ns.Headline(d)
     if d.allPassed then return "Everyone passed" end
     if d.winner then
         local pl = d.players[d.winner] or {}
-        local how = VERB[pl.choice]
-        local s = ns.Display(d.winner) .. " "
-        if how and pl.roll then return s .. how .. " (rolled " .. pl.roll .. ") and won" end
-        if how then return s .. how .. " and won" end
-        return s .. "won"
+        return ns.WinLine(ns.Display(d.winner), pl.choice, pl.roll)
     end
     return "Rolling..."
 end
@@ -200,7 +235,14 @@ ns.Refresh = Refresh
 
 function ns.OnLoot(msg)
     local p = ns.ParseLoot(msg)
-    if not p or not p.item then return end
+    if not p then
+        local zone = db.raidlog and ns.RaidZone()
+        if zone and ns.RecordRaidLoot(zone, ns.ParseReceived(msg)) then
+            ns.RefreshHistory()
+        end
+        return
+    end
+    if not p.item then return end
     local d = DropFor(p)
     if p.kind == "choice" or p.kind == "roll" then
         local pl = Player(d, p.name)
@@ -211,6 +253,8 @@ function ns.OnLoot(msg)
         pl.choice = p.choice or pl.choice
         pl.roll = p.roll or pl.roll
         d.winner, d.done = p.name, true
+        local zone = db.raidlog and ns.RaidZone()
+        if zone then ns.RecordRaidLoot(zone, p, pl) end
         d.really, d.reallyRules = ns.Really(d), ns.REALLY_RULES
         ns.Ended(d)
         ns.Tally(d)
@@ -241,6 +285,7 @@ local function Init()
     db = MeioRollsDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = v end end
     db.drops = db.drops or {}
+    db.raids = db.raids or {}
     -- a reload ends every roll in flight: their windows and chat are gone
     for _, d in ipairs(db.drops) do d.rollID = nil d.done = true end
     ns.db = db
@@ -306,15 +351,17 @@ local TOGGLES = {
     selfcheck = "Check your own Need on your roll window",
     really = "Mark drops that went to the wrong class",
     callout = "Post unlikely luck (roll average, wins) to the group's chat",
+    raidlog = "Raid loot log: who got what after each boss",
 }
 local ROLL_TOGGLES = { "beside", "live", "chat", "move", "really", "selfcheck",
-    "callout" }
+    "callout", "raidlog" }
 
 local function Help()
     Say("who rolled what on each drop, and a private record of the players you group with")
     local function Line(cmd, text) print("  " .. Cmd(cmd) .. " - " .. text) end
     print("|cff999999Rolls|r")
     Line("/rolls", "the last drops and who rolled what")
+    Line("/rolls raid", "view and copy this character's raid loot")
     Line("/rolls stats", "your roll luck: wins against chance, average rolls")
     Line("/rolls share", "post this group's roll luck to the group's chat")
     Line("/rolls card", "this group's run card: drops that went to the wrong class")
@@ -324,6 +371,7 @@ local function Help()
     end
     Line("/rolls reset", "roll windows and the live board back where they start")
     Line("/rolls clear", "empty the history")
+    Line("/rolls clearraids", "empty this character's raid loot log")
     Line("/rolls clearstats", "start your roll luck from zero")
     print("|cff999999Player record|r")
     ns.N.HelpLines(Line)
@@ -338,6 +386,12 @@ SlashCmdList.MEIOROLLS = function(msg)
     local cmd, arg = strtrim(msg or ""):lower():match("^(%S*)%s*(.-)$")
     if cmd == "" then
         ns.ToggleHistory()
+    elseif cmd == "raid" then
+        ns.OpenRaid()
+    elseif cmd == "clearraids" then
+        ns.ClearRaids()
+        ns.RefreshHistory()
+        Say("raid loot log emptied for this character")
     elseif TOGGLES[cmd] and (arg == "on" or arg == "off") then
         db[cmd] = arg == "on"
         Say(TOGGLES[cmd] .. ": " .. OnOff(db[cmd]))
