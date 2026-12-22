@@ -1,6 +1,6 @@
 {
   "title": "Meio Rolls",
-  "summary": "See who needed on every drop, and get warned when those players invite or join you again.",
+  "summary": "Shows who rolled Need, Greed or Pass on loot and who won, and flags Need they can't use.",
   "cfCategory": "Bags & Inventory",
   "cfExtra": [
     "Chat & Communication"
