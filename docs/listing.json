@@ -21,6 +21,11 @@
       "description": "Tankguy invites you; under the invite, his record: needed 5 of 5 rolls with you and removed you right after your summon"
     },
     {
+      "file": "raid-log.png",
+      "title": "Raid loot log",
+      "description": "Who got each Rare or better item, by roll or master loot, and after which boss, with Copy open. Off by default: turn it on with /rolls raidlog on"
+    },
+    {
       "file": "live-board.png",
       "title": "Need verdicts",
       "description": "The live board after you choose: Cael's second Need on gear his class can't use, marked in red"

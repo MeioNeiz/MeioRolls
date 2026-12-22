@@ -41,9 +41,15 @@ after your summon](docs/invite.png)
 
 - `/rolls`: every group you rolled with, one run at a time, with each drop and who rolled
   what; `/notes`: everyone you met, with search and Recent, Noted, In group and Flagged lists
-- Raid loot log (starts off): who got each Rare or better item in a raid, by roll or master
-  loot, and after which boss, one raid at a time; Copy gives the night as plain text. It reads
-  your own loot chat: items traded on stay with whoever got them first
+- Raid loot log (starts off): who got each Rare or better item, by roll or master loot, and
+  after which boss. Copy the night as plain text. Turn it on with `/rolls raidlog on` or in
+  Settings, then open it with `/rolls raid`. It reads your own loot chat: loot too far away
+  for you to see is missing, and an item traded on stays with whoever got it first
+
+![The raid loot log for Molten Core: Pants of Prophecy, Felheart Pants and Legplates of Might
+by master loot after Magmadar, a tome won on a Need of 64 after Lucifron, and the Copy window
+with the night as plain text](docs/raid-log.png)
+
 - Check your Need (starts off): on your own roll window, "You can't use plate - a Warrior
   here can" or "You wear item level 30 there", before you click
 - More warnings (start off): their record at the top of the right-click menu, above Invite,
